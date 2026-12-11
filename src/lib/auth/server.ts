@@ -28,7 +28,7 @@
  * components read the user via `@/lib/auth/use-current-user`; server functions get
  * a verified id via `@/lib/auth/middleware`.
  */
-import { betterAuth } from "better-auth";
+import { betterAuth, type BetterAuthPlugin } from "better-auth";
 import { bearer, genericOAuth } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { getCookie } from "@tanstack/react-start/server";
@@ -36,7 +36,7 @@ import { randomBytes } from "node:crypto";
 import { Pool } from "pg";
 import { ensureDbReady, getPglite } from "../db";
 import { emailAndPasswordEnabled } from "./email-password";
-import { GROK_PROVIDERS } from "./providers";
+import { GROK_PROVIDERS, oauthCallbackPath } from "./providers";
 import { pgliteDialect } from "./pglite-dialect";
 import {
   GROK_ISSUER_DEFAULT,
@@ -147,17 +147,61 @@ export const SESSION_TOKEN_COOKIE = "__Host-grok-auth.session_token";
 
 // Built separately so the `betterAuth({...})` call stays easy to edit without
 // breaking brackets (models often trip on the conditional plugin spread).
+const AUTH_BASE_PATH = "/api/auth";
+
+/**
+ * Better Auth 1.7 serves provider logins on `/callback/:id` and identifies
+ * plain OAuth accounts by `id` only. This plugin keeps the redirect URL at
+ * `/oauth2/callback/:id` (what the identity provider already allows) and
+ * forwards that request to the new route.
+ */
+function legacyOAuthCallbackPlugin(): BetterAuthPlugin {
+  const legacyPrefix = `${AUTH_BASE_PATH}/oauth2/callback/`;
+  return {
+    id: "legacy-oauth-callback",
+    init(ctx) {
+      const legacyIds = new Set(GROK_PROVIDERS.map((provider) => provider.providerId));
+      for (const provider of ctx.socialProviders) {
+        if (!legacyIds.has(provider.id)) continue;
+        provider.callbackPath ??= oauthCallbackPath(provider.id);
+      }
+    },
+    async onRequest(request) {
+      const url = new URL(request.url);
+      if (!url.pathname.startsWith(legacyPrefix)) return;
+      const providerId = url.pathname.slice(legacyPrefix.length).replace(/\/$/, "");
+      if (!providerId || providerId.includes("/")) return;
+      url.pathname = `${AUTH_BASE_PATH}/callback/${providerId}`;
+      return { request: new Request(url, request) };
+    },
+  };
+}
+
 const grokOAuthPlugin = authConfigured
   ? genericOAuth({
       config: GROK_PROVIDERS.map(({ providerId, idp }) => ({
         providerId,
         clientId: grokClientId as string,
         clientSecret: grokClientSecret as string,
+        // 1.7 no longer falls back from `id` to `sub`. This broker sends the
+        // stable subject as `sub` (and sometimes also `id`). Prefer `id` when
+        // it is present so existing account rows stay the same, otherwise `sub`.
+        accountSubject: ({ profile }) => {
+          const subject = profile.id ?? profile.sub;
+          if (subject == null || String(subject).trim() === "") {
+            throw new Error("OAuth profile is missing a stable subject");
+          }
+          return subject;
+        },
         // Prefer static endpoints over `discoveryUrl` so initiating (and
         // completing) OAuth does not wait on a broker discovery fetch.
         authorizationUrl: grokAuthorizationUrl,
         tokenUrl: grokTokenUrl,
         userInfoUrl: grokUserInfoUrl,
+        // 1.7 turns PKCE on unless this is set. This broker was integrated
+        // without a code challenge, so leave it off until its token endpoint
+        // is known to accept code_verifier.
+        pkce: false,
         scopes: ["openid", "profile", "email"],
         // `prompt: "login"` forces the broker to re-authenticate against the
         // upstream on every sign-in instead of silently reusing an existing
@@ -229,6 +273,9 @@ export const auth = betterAuth({
     // One genericOAuth provider per upstream (when auth is on), all federating
     // to the broker with the SAME client and differing only by the `idp` hint.
     ...(grokOAuthPlugin ? [grokOAuthPlugin] : []),
+    // After generic OAuth so it can set callbackPath on those providers.
+    // TanStack cookie bridging stays last.
+    legacyOAuthCallbackPlugin(),
 
     // Accept `Authorization: Bearer <session-token>` as an alternative to the
     // cookie. Needed for the LIVE PREVIEW: the app runs in an embedded iframe

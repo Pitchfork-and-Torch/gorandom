@@ -13,9 +13,23 @@
  * To add an upstream (e.g. GitHub) once the broker supports it: add one entry
  * here (`{ providerId: "grok-github", idp: "github", label: "GitHub" }`). The
  * `providerId` is this app's local id and the OAuth callback path segment
- * (`/api/auth/oauth2/callback/<providerId>`); `idp` is the hint the broker reads
- * to pick the upstream (Better Auth's id for X is still `twitter`).
+ * (`/api/auth/oauth2/callback/<providerId>`). Better Auth 1.7's own route is
+ * `/api/auth/callback/<providerId>`; this app still uses the older path
+ * (`oauthCallbackPath`) so existing provider redirect URLs keep working.
+ * `idp` is the hint the broker reads to pick the upstream (Better Auth's id
+ * for X is still `twitter`).
  */
+
+/**
+ * Callback path under the Better Auth base (`/api/auth`).
+ * 1.7 defaults to `/callback/<providerId>`. Keeping
+ * `/oauth2/callback/<providerId>` matches the redirect URL already registered
+ * with the identity provider.
+ */
+export function oauthCallbackPath(providerId: string): string {
+  return `/oauth2/callback/${providerId}`;
+}
+
 export type GrokProvider = {
   /** This app's local provider id; also the callback path segment. */
   providerId: string;
