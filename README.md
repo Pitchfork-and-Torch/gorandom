@@ -1,10 +1,48 @@
 # gorandom
 
-Chaos router for X.
+One click. A completely random public post, or a completely random account, from X.
+
+Live site: [gorandom.grok.me](https://gorandom.grok.me)
+
+## Requirements
+
+- Node.js 22 (or Node.js 20.19+)
+- npm
+
+## Install
 
 ```bash
 npm install
+```
+
+## Develop
+
+```bash
 npm run dev
 ```
 
-MIT. Issues on this repo only.
+The app listens on port 8080. Press the button, or the Space key when focus is not on a control, to jump to a random public post. Open `/go` to start a jump immediately.
+
+Chaos modes (pure random, high engagement, media, deep cuts, recent) and the language filter are in the panel under the headline. Saved finds stay in this browser only.
+
+## Build
+
+```bash
+npm run build
+```
+
+This creates the production bundle. Database migrations run only when `DATABASE_URL` is set. Without it, migration is skipped and the app uses a local database at startup.
+
+## Check
+
+```bash
+npm test
+npm run typecheck
+npm run lint
+```
+
+## License
+
+MIT. Copyright (c) 2026 Pitchfork-and-Torch.
+
+Questions and bug reports belong on this repository's issue tracker.

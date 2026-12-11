@@ -1,5 +1,6 @@
 {
   "name": "gorandom",
+  "homepage": "https://gorandom.grok.me",
   "private": true,
   "sideEffects": false,
   "type": "module",
@@ -13,6 +14,7 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview --host 0.0.0.0 --port 8080",
     "typecheck": "tsc --noEmit",
+    "test": "node scripts/test-chaos-score-finite.mjs && node scripts/test-empty-pool-no-raw.mjs && node scripts/test-format-count-finite.mjs && node scripts/test-personal-jumps-finite.mjs && node scripts/test-recent-created-at.mjs",
     "lint": "eslint .",
     "format": "prettier --write ."
   },

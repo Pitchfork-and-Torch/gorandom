@@ -60,10 +60,10 @@ export function TweetCard({
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="truncate font-semibold text-fg">{tweet.name}</span>
             {tweet.verified && (
-              <BadgeCheck
-                className="h-4 w-4 shrink-0 text-cyan"
-                aria-label="Verified"
-              />
+              <>
+                <BadgeCheck className="h-4 w-4 shrink-0 text-cyan" aria-hidden />
+                <span className="sr-only">Verified</span>
+              </>
             )}
             {isAccount ? (
               <span className="rounded-full border border-violet/40 bg-violet/10 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-violet">
@@ -116,21 +116,24 @@ export function TweetCard({
         {!isAccount && (
           <>
             <span className="inline-flex items-center gap-1.5">
-              <Heart className="h-3.5 w-3.5 text-rose" />
+              <Heart className="h-3.5 w-3.5 text-rose" aria-hidden />
+              <span className="sr-only">Likes</span>
               {formatCount(tweet.likes)}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Repeat2 className="h-3.5 w-3.5 text-lime" />
+              <Repeat2 className="h-3.5 w-3.5 text-lime" aria-hidden />
+              <span className="sr-only">Reposts</span>
               {formatCount(tweet.reposts)}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Eye className="h-3.5 w-3.5 text-violet" />
+              <Eye className="h-3.5 w-3.5 text-violet" aria-hidden />
+              <span className="sr-only">Views</span>
               {formatCount(tweet.views)}
             </span>
           </>
         )}
         <span className="inline-flex items-center gap-1.5">
-          <Users className="h-3.5 w-3.5 text-cyan" />
+          <Users className="h-3.5 w-3.5 text-cyan" aria-hidden />
           ~{formatCount(tweet.followers)} followers
         </span>
       </footer>

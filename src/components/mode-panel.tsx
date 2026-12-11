@@ -69,6 +69,7 @@ export function ModePanel({
                 <button
                   key={mode}
                   type="button"
+                  aria-pressed={filters.mode === mode}
                   onClick={() => onChange({ ...filters, mode })}
                   className={cn(
                     "rounded-[var(--radius-md)] border px-3 py-2.5 text-left transition-colors",
@@ -95,6 +96,7 @@ export function ModePanel({
                 <button
                   key={l.id}
                   type="button"
+                  aria-pressed={filters.lang === l.id}
                   onClick={() => onChange({ ...filters, lang: l.id })}
                   className={cn(
                     "rounded-full border px-2.5 py-1 font-mono text-[11px] transition-colors",
