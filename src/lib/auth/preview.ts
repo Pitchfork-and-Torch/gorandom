@@ -5,7 +5,10 @@
  * URL, which can't be pre-registered per app. The broker instead exposes ONE
  * shared "preview" client that accepts any
  * `https://*.grok-sandbox.com/api/auth/oauth2/callback/*`
- * (broker: `app-builder-deployer/auth/src/preview-oauth.ts`). Baking it here lets
+ * (broker: `app-builder-deployer/auth/src/preview-oauth.ts`). Better Auth 1.7's
+ * default callback is `/api/auth/callback/*`. This app keeps the
+ * `/oauth2/callback/` path (see `oauthCallbackPath`) so that allowlist still
+ * matches. Baking it here lets
  * the live preview do REAL sign-in  -  no demo/mock users  -  with no platform
  * injection. When deployed the deployer injects a per-app
  * `GROK_AUTH_*` that overrides these (see `server.ts`).

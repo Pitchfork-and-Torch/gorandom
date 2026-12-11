@@ -25,6 +25,15 @@ The app listens on port 8080. Press the button, or the Space key when focus is n
 
 Chaos modes (pure random, high engagement, media, deep cuts, recent) and the language filter are in the panel under the headline. Saved finds stay in this browser only.
 
+## Sign-in
+
+Sign-in uses Better Auth. The identity provider must allow these redirect URLs for each app origin:
+
+- `{origin}/api/auth/oauth2/callback/grok-google`
+- `{origin}/api/auth/oauth2/callback/grok-x`
+
+Better Auth 1.7's own callback route is `/api/auth/callback/<provider>`. This app still sends the older `/oauth2/callback/` URL, and forwards that request to the new route, so existing provider registrations keep working. Each login is stored under the provider account id (`id` when the profile sends one, otherwise `sub`).
+
 ## Build
 
 ```bash
