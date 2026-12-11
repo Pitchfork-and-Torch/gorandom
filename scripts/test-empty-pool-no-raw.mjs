@@ -17,4 +17,8 @@ assert(!/poolList\s*=\s*TWEET_POOL\s*;/.test(src), "no raw poolList dump");
 assert(!/soft\s*=\s*TWEET_POOL\s*;/.test(src), "no raw soft dump");
 assert(/matchesFilters\(exp,\s*filters,\s*excludeId\)/.test(src), "account mesh honors filters");
 assert(/Never dump the raw pool/.test(src) || /do not fall through to raw TWEET_POOL/.test(src), "comment present");
+assert(
+  /poolList\.length === 0\) \{\s*return expandAccount\(ACCOUNT_LIST\[0\] \?\? "unknown"\)/.test(src),
+  "empty filtered pool has a last resort",
+);
 console.log("ok empty-pool-no-raw");

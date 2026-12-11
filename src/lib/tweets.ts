@@ -542,7 +542,7 @@ export function pickRandomTweet(
     }
     // Never dump the raw pool: that reintroduces replies/reposts/lang the user
     // filtered out. Prefer a filtered account mesh row over an unfiltered tweet.
-    if (poolList.length === 0) {
+    if (poolList.length === 0 && ACCOUNT_LIST.length > 0) {
       for (let guard = 0; guard < 48; guard++) {
         const user = ACCOUNT_LIST[Math.floor(Math.random() * ACCOUNT_LIST.length)]!;
         const exp = expandAccount(user);
@@ -551,6 +551,11 @@ export function pickRandomTweet(
           break;
         }
       }
+    }
+
+    // A rare language filter can miss every sample. Never hand back an empty pick.
+    if (poolList.length === 0) {
+      return expandAccount(ACCOUNT_LIST[0] ?? "unknown");
     }
 
     if (filters.mode === "engagement") {
@@ -622,7 +627,7 @@ export function pickRandomTweet(
     // Soft fallback when deep pool is empty: still honor lang/excludeId (and
     // reply/repost on tweet rows). filterTweets(deep) skipped those toggles, and
     // an empty list made pickRandomTweet return undefined.
-    let soft = TWEET_POOL.filter((t) => matchesFilters(t, filters, excludeId));
+    const soft = TWEET_POOL.filter((t) => matchesFilters(t, filters, excludeId));
     if (soft.length) {
       return soft[Math.floor(Math.random() * soft.length)]!;
     }

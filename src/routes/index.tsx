@@ -241,14 +241,25 @@ function GoRandomApp() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.key === "Escape") {
         setHistoryOpen(false);
         setAskOpen(false);
         setModesOpen(false);
         return;
       }
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        tag === "BUTTON" ||
+        tag === "A" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      if (e.repeat) return;
       if (
         (e.key === " " || e.key === "Enter") &&
         phase !== "scanning" &&
@@ -311,6 +322,12 @@ function GoRandomApp() {
 
   return (
     <div className="relative min-h-dvh overflow-x-hidden bg-bg text-fg">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius-sm)] focus:bg-cyan focus:px-3 focus:py-2 focus:font-medium focus:text-accent-fg"
+      >
+        Skip to content
+      </a>
       <Atmosphere intensity={intensity} />
 
       <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 py-5 sm:px-8 sm:py-8">
@@ -338,7 +355,7 @@ function GoRandomApp() {
               href={FOLLOW_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-cyan/40 bg-cyan/10 px-2.5 text-xs font-medium text-cyan transition-colors hover:border-cyan/70 hover:bg-cyan/20 sm:px-3"
+              className="inline-flex h-11 items-center gap-1.5 rounded-[var(--radius-sm)] border border-cyan/40 bg-cyan/10 px-2.5 text-xs font-medium text-cyan transition-colors hover:border-cyan/70 hover:bg-cyan/20 sm:px-3"
             >
               <UserPlus className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden sm:inline">Follow</span>
@@ -346,7 +363,7 @@ function GoRandomApp() {
             </a>
             <button
               type="button"
-              className="rounded-[var(--radius-sm)] border border-border bg-bg-panel p-2 text-fg-muted hover:border-cyan/30 hover:text-cyan"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-sm)] border border-border bg-bg-panel p-2 text-fg-muted hover:border-cyan/30 hover:text-cyan"
               aria-label={muted ? "Unmute sounds" : "Mute sounds"}
               onClick={() => {
                 const next = !muted;
@@ -366,7 +383,7 @@ function GoRandomApp() {
             </button>
             <button
               type="button"
-              className="rounded-[var(--radius-sm)] border border-border bg-bg-panel p-2 text-fg-muted hover:border-magenta/30 hover:text-magenta"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-sm)] border border-border bg-bg-panel p-2 text-fg-muted hover:border-magenta/30 hover:text-magenta"
               aria-label="Open history"
               onClick={() => setHistoryOpen(true)}
             >
@@ -408,7 +425,7 @@ function GoRandomApp() {
           </span>
         </div>
 
-        <main className="flex flex-1 flex-col items-center justify-center py-8 sm:py-12">
+        <main id="main" className="flex flex-1 flex-col items-center justify-center py-8 sm:py-12">
           {phase !== "found" && (
             <div className="mb-8 flex max-w-xl flex-col items-center text-center animate-fade-up">
               <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan/25 bg-cyan/5 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-cyan">
@@ -456,6 +473,7 @@ function GoRandomApp() {
                   {phase === "error" && "turbulence"}
                 </p>
                 <div
+                  aria-hidden="true"
                   className={cn(
                     "h-2 w-2 rounded-full",
                     phase === "scanning" && "animate-pulse-glow bg-cyan",
@@ -475,7 +493,7 @@ function GoRandomApp() {
                     phase === "found" && "text-fg text-glow",
                     phase === "idle" && "text-fg-muted",
                   )}
-                  aria-live="polite"
+                  aria-live={phase === "found" ? "polite" : "off"}
                 >
                   {spinHandle}
                 </p>
@@ -488,7 +506,7 @@ function GoRandomApp() {
               )}
 
               {phase === "error" && errorMsg && (
-                <p className="mb-4 text-sm text-rose">{errorMsg}</p>
+                <p className="mb-4 text-sm text-rose" role="alert">{errorMsg}</p>
               )}
 
               {phase === "found" && picked && (

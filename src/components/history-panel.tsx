@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Download, ExternalLink, Trash2, X } from "lucide-react";
 import {
   clearHistory,
@@ -18,6 +19,38 @@ export function HistoryPanel({
   items: HistoryEntry[];
   onRefresh: () => void;
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const prev =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not(:disabled):not([tabindex="-1"])',
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      prev?.focus();
+    };
+  }, [open]);
+
   if (!open) return null;
 
   const download = (format: "json" | "text") => {
@@ -34,6 +67,7 @@ export function HistoryPanel({
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
       role="dialog"
       aria-modal="true"
@@ -43,6 +77,7 @@ export function HistoryPanel({
         type="button"
         className="absolute inset-0 bg-bg/80 backdrop-blur-sm"
         aria-label="Close history"
+        tabIndex={-1}
         onClick={onClose}
       />
       <div className="animate-scale-in relative z-10 flex max-h-[85dvh] w-full max-w-lg flex-col rounded-t-[var(--radius-xl)] border border-border bg-bg-elevated shadow-[var(--shadow-card)] sm:rounded-[var(--radius-xl)]">
@@ -54,9 +89,10 @@ export function HistoryPanel({
             </p>
           </div>
           <button
+            ref={closeRef}
             type="button"
             onClick={onClose}
-            className="rounded-[var(--radius-sm)] p-2 text-fg-muted hover:bg-bg-panel hover:text-fg"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-sm)] p-2 text-fg-muted hover:bg-bg-panel hover:text-fg"
             aria-label="Close"
           >
             <X className="h-4 w-4" />
@@ -99,7 +135,7 @@ export function HistoryPanel({
                       })}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="shrink-0 rounded-[var(--radius-sm)] border border-border p-2 text-cyan hover:border-cyan/40 hover:bg-cyan/10"
+                      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-border p-2 text-cyan hover:border-cyan/40 hover:bg-cyan/10"
                       aria-label={`Open @${h.user} on X`}
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
